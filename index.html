@@ -31,9 +31,17 @@ h1{margin:14px 0 0;font:clamp(28px,6vw,56px)/1.1 var(--pixel);color:var(--green)
 .hi .label{font:12px var(--pixel);color:var(--yellow)}
 .hi .score{margin-top:8px;font:28px var(--pixel);color:#fff}
 .bar{display:flex;flex-wrap:wrap;gap:14px;align-items:stretch}
-#q{flex:1 1 320px;min-width:0;font:32px var(--term);padding:12px 20px;border:4px solid var(--pink);border-radius:0;background:#000;color:var(--green);box-shadow:0 0 18px rgba(255,60,172,.45);outline:none}
+h1 a{color:inherit;text-decoration:none}
+h1 a:hover{color:var(--yellow)}
+h1 a:focus-visible{outline:3px solid var(--yellow);outline-offset:6px}
+.search{position:relative;flex:1 1 320px;min-width:0;display:flex}
+#q{flex:1;min-width:0;font:32px var(--term);padding:12px 64px 12px 20px;border:4px solid var(--pink);border-radius:0;background:#000;color:var(--green);box-shadow:0 0 18px rgba(255,60,172,.45);outline:none}
 #q:focus-visible{border-color:var(--yellow)}
 #q::placeholder{color:#7d7aa8}
+#q::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
+#clear{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:0;border:0;background:transparent;color:var(--yellow);cursor:pointer;display:grid;place-items:center}
+#clear:hover{color:#fff}
+#clear:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
 #random{font:14px var(--pixel);padding:16px 22px;border:4px solid var(--yellow);background:var(--yellow);color:var(--bg);box-shadow:6px 6px 0 #b8901a;cursor:pointer}
 #random:active{transform:translate(4px,4px);box-shadow:2px 2px 0 #b8901a}
 .row{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
@@ -79,7 +87,7 @@ footer{margin-top:24px;font-size:20px;color:var(--muted)}
   <header>
     <div>
       <p class="kicker">PLAYER 1 READY</p>
-      <h1>JMERIDTH.FUN</h1>
+      <h1><a href="./">JMERIDTH.FUN</a></h1>
     </div>
     <div class="hi">
       <p class="label">HI-SCORE</p>
@@ -94,7 +102,10 @@ footer{margin-top:24px;font-size:20px;color:var(--muted)}
 
   <div class="bar">
     <label for="q" class="sr">Search emojis</label>
-    <input id="q" type="search" placeholder="&gt; ENTER YOUR QUERY_" autocomplete="off" spellcheck="false">
+    <div class="search">
+      <input id="q" type="search" placeholder="&gt; ENTER YOUR QUERY_" autocomplete="off" spellcheck="false">
+      <button type="button" id="clear" aria-label="Clear search" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+    </div>
     <button type="button" id="random">RANDOM</button>
   </div>
 
