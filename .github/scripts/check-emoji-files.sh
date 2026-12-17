@@ -6,10 +6,28 @@ set -uo pipefail
 
 failures=0
 
+# Escape workflow command text so a file name can't end the line and inject a command.
+escape_data() {
+  local v="$1"
+  v="${v//%/%25}"
+  v="${v//$'\r'/%0D}"
+  v="${v//$'\n'/%0A}"
+  printf '%s' "$v"
+}
+
+# Property values also need ':' and ',' escaped.
+escape_prop() {
+  local v
+  v="$(escape_data "$1")"
+  v="${v//:/%3A}"
+  v="${v//,/%2C}"
+  printf '%s' "$v"
+}
+
 report() { # report <path> <message>
   failures=$((failures + 1))
   if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
-    printf '::error file=%s::%s\n' "$1" "$2"
+    printf '::error file=%s::%s\n' "$(escape_prop "$1")" "$(escape_data "$2")"
   else
     printf 'ERROR %s: %s\n' "$1" "$2" >&2
   fi
@@ -24,6 +42,12 @@ for path in "$@"; do
 
   if [[ "$path" == */* ]]; then
     report "$path" "Emojis must live at the repo root."
+    continue
+  fi
+
+  # The site writes names into a script tag, so keep them to plain characters.
+  if [[ ! "$path" =~ ^[A-Za-z0-9._-]+$ ]]; then
+    report "$path" "Use only letters, digits, dot, dash and underscore in emoji names."
     continue
   fi
 
