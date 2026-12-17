@@ -1,0 +1,45 @@
+name: Check emoji files
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Added files are images
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # Clone the repository and fetch the base commit
+    steps:
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Test the checker
+        run: bash tests/check-emoji-files.test.sh
+
+      - name: Check added and changed files
+        env:
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          # A new branch or a force push has no usable base: check every file.
+          if [[ "$BASE_SHA" =~ ^0+$ ]] || ! git fetch --quiet --no-tags --depth=1 origin "$BASE_SHA"; then
+            echo "No base commit to diff against; checking every file."
+            git ls-files -z | xargs -0 --no-run-if-empty bash .github/scripts/check-emoji-files.sh
+            exit
+          fi
+          git diff -z --name-only --no-renames --diff-filter=AM "$BASE_SHA" "$HEAD_SHA" \
+            | xargs -0 --no-run-if-empty bash .github/scripts/check-emoji-files.sh
