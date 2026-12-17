@@ -80,3 +80,18 @@ test('emojiUrl encodes the file name against the origin', () => {
   assert.equal(app.emojiUrl('https://jmeridth.fun', 'ack.png'), 'https://jmeridth.fun/ack.png');
   assert.equal(app.emojiUrl('https://jmeridth.fun', 'a b#c.png'), 'https://jmeridth.fun/a%20b%23c.png');
 });
+
+test('initialMotionPaused follows reduce-motion when there is no saved choice', () => {
+  assert.equal(app.initialMotionPaused(null, true), true);
+  assert.equal(app.initialMotionPaused(null, false), false);
+});
+
+test('initialMotionPaused prefers the saved choice over reduce-motion', () => {
+  assert.equal(app.initialMotionPaused('paused', false), true);
+  assert.equal(app.initialMotionPaused('playing', true), false);
+});
+
+test('initialMotionPaused ignores unknown saved values', () => {
+  assert.equal(app.initialMotionPaused('junk', true), true);
+  assert.equal(app.initialMotionPaused('junk', false), false);
+});

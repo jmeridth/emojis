@@ -4,6 +4,7 @@
 
   var IMAGE_EXT = ['png', 'gif', 'jpg', 'jpeg', 'webp', 'svg'];
   var SEEN_KEY = 'jmeridth.fun:seen';
+  var MOTION_KEY = 'jmeridth.fun:motion';
 
   function extOf(file) {
     var i = file.lastIndexOf('.');
@@ -61,9 +62,17 @@
     return origin + '/' + encodeURIComponent(file);
   }
 
+  // A saved 'paused' or 'playing' choice wins; otherwise follow reduce-motion.
+  function initialMotionPaused(saved, prefersReducedMotion) {
+    if (saved === 'paused') return true;
+    if (saved === 'playing') return false;
+    return prefersReducedMotion;
+  }
+
   var api = {
     isImage: isImage, toEmoji: toEmoji, filterEmojis: filterEmojis, formatScore: formatScore,
     parseSeen: parseSeen, diffNew: diffNew, copyStrategy: copyStrategy, emojiUrl: emojiUrl,
+    initialMotionPaused: initialMotionPaused,
   };
 
   if (typeof module !== 'undefined' && module.exports) {
@@ -83,6 +92,7 @@
   var newFiles = [];
   var tiles = [];
   var toastTimer = null;
+  var motionPaused = false;
 
   var ICON_LINK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
   var ICON_DL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
@@ -155,11 +165,46 @@
     );
   }
 
+  // GIFs can't be paused with CSS, so a paused GIF shows a PNG of its first frame.
+  function freeze(img) {
+    if (img.dataset.still) { img.src = img.dataset.still; return; }
+    if (!img.complete || !img.naturalWidth) return; // freezes on load instead
+    var c = el('canvas');
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    c.getContext('2d').drawImage(img, 0, 0);
+    try {
+      img.dataset.still = c.toDataURL('image/png');
+      img.src = img.dataset.still;
+    } catch (err) { /* leave it animated rather than break the tile */ }
+  }
+
+  function onGifLoad(ev) {
+    var img = ev.target;
+    if (motionPaused && img.getAttribute('src') === img.dataset.anim) freeze(img);
+  }
+
+  function setMotionPaused(paused, save) {
+    motionPaused = paused;
+    $('motion').setAttribute('aria-pressed', String(paused));
+    doc.querySelectorAll('img[data-anim]').forEach(function (img) {
+      if (paused) freeze(img); else if (img.getAttribute('src') !== img.dataset.anim) img.src = img.dataset.anim;
+    });
+    if (save) {
+      try { root.localStorage.setItem(MOTION_KEY, paused ? 'paused' : 'playing'); } catch (err) { /* blocked */ }
+    }
+  }
+
   function buildTile(e, i) {
     var tile = el('div', { class: 'cab', 'data-i': String(i) });
     var face = el('button', { type: 'button', class: 'face', 'data-act': 'copy', 'aria-label': 'Copy ' + e.name });
     var screen = el('span', { class: 'screen' });
-    screen.appendChild(el('img', { src: encodeURIComponent(e.file), alt: '', width: '72', height: '72', loading: 'lazy', decoding: 'async' }));
+    var img = el('img', { src: encodeURIComponent(e.file), alt: '', width: '72', height: '72', loading: 'lazy', decoding: 'async' });
+    if (e.animated) {
+      img.setAttribute('data-anim', encodeURIComponent(e.file));
+      img.addEventListener('load', onGifLoad);
+    }
+    screen.appendChild(img);
     face.appendChild(screen);
     face.appendChild(el('span', { class: 'name', title: ':' + e.name + ':' }, ':' + e.name + ':'));
     tile.appendChild(face);
@@ -210,6 +255,10 @@
 
   function init() {
     loadNew();
+    var reduce = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    var savedMotion = null;
+    try { savedMotion = root.localStorage.getItem(MOTION_KEY); } catch (err) { /* blocked */ }
+    motionPaused = initialMotionPaused(savedMotion, !!(reduce && reduce.matches));
     var gifs = emojis.filter(function (e) { return e.animated; }).length;
     $('score').textContent = formatScore(emojis.length);
     $('count-all').textContent = emojis.length;
@@ -288,6 +337,16 @@
       render();
       toast('RANDOM PICK', ':' + e.name + ':');
     });
+
+    $('motion').setAttribute('aria-pressed', String(motionPaused));
+    $('motion').addEventListener('click', function () { setMotionPaused(!motionPaused, true); });
+    if (reduce && reduce.addEventListener) {
+      reduce.addEventListener('change', function (ev) {
+        var saved = null;
+        try { saved = root.localStorage.getItem(MOTION_KEY); } catch (err) { /* blocked */ }
+        if (!saved) setMotionPaused(ev.matches, false);
+      });
+    }
 
     render();
   }
