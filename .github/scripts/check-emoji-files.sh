@@ -4,6 +4,9 @@
 # Usage: check-emoji-files.sh <path>...
 set -uo pipefail
 
+MAX_PIXELS=128
+MAX_BYTES=131072 # Slack's limit for custom emoji
+HERE="$(cd "$(dirname "$0")" && pwd)"
 failures=0
 
 # Escape workflow command text so a file name can't end the line and inject a command.
@@ -65,6 +68,12 @@ for path in "$@"; do
       ;;
   esac
 
+  bytes="$(wc -c <"$path" | tr -d ' ')"
+  if ((bytes > MAX_BYTES)); then
+    report "$path" "File is $bytes bytes; the limit is $MAX_BYTES (128 KB). Run .github/scripts/resize-emojis.sh or compress it."
+    continue
+  fi
+
   actual="$(file -b --mime-type -- "$path")"
 
   if [[ "$ext" == "svg" ]]; then
@@ -89,6 +98,15 @@ for path in "$@"; do
       image/svg+xml) hint=" Rename it to .svg." ;;
     esac
     report "$path" "Content is $actual but the extension says $expected.$hint"
+    continue
+  fi
+
+  if ! read -r width height < <(python3 -I "$HERE/image_size.py" "$path"); then
+    report "$path" "Could not read the image size."
+    continue
+  fi
+  if ((width > MAX_PIXELS || height > MAX_PIXELS)); then
+    report "$path" "Image is ${width}x${height}; it must fit within ${MAX_PIXELS}x${MAX_PIXELS}. Run .github/scripts/resize-emojis.sh."
   fi
 done
 
