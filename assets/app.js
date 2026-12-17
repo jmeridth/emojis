@@ -234,16 +234,32 @@
     }
 
     var search = $('q');
-    state.q = new URL(root.location.href).searchParams.get('q') || '';
-    search.value = state.q;
+    var clear = $('clear');
+    function setQuery(q) {
+      state.q = q;
+      search.value = q;
+      clear.hidden = !q;
+    }
+    function clearSearch() {
+      setQuery('');
+      render();
+      search.focus();
+    }
+    setQuery(new URL(root.location.href).searchParams.get('q') || '');
 
-    search.addEventListener('input', function () { state.q = search.value; render(); });
+    search.addEventListener('input', function () { clear.hidden = !search.value; state.q = search.value; render(); });
     search.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && search.value) {
+        ev.preventDefault();
+        clearSearch();
+        return;
+      }
       if (ev.key !== 'Enter') return;
       ev.preventDefault();
       var e = firstVisible();
       if (e) copyEmoji(e);
     });
+    clear.addEventListener('click', clearSearch);
     doc.addEventListener('keydown', function (ev) {
       if (ev.key !== '/' || ev.metaKey || ev.ctrlKey || ev.altKey) return;
       var tag = (doc.activeElement && doc.activeElement.tagName) || '';
@@ -263,13 +279,12 @@
     doc.querySelectorAll('.chip').forEach(function (c) {
       c.addEventListener('click', function () { state.kind = c.getAttribute('data-kind'); render(); });
     });
-    $('show-new').addEventListener('click', function () { state.kind = 'new'; state.q = ''; search.value = ''; render(); });
+    $('show-new').addEventListener('click', function () { state.kind = 'new'; setQuery(''); render(); });
     $('random').addEventListener('click', function () {
       if (!emojis.length) return;
       var e = emojis[Math.floor(Math.random() * emojis.length)];
-      state.q = e.name;
+      setQuery(e.name);
       state.kind = 'all';
-      search.value = e.name;
       render();
       toast('RANDOM PICK', ':' + e.name + ':');
     });
