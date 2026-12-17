@@ -1,0 +1,6 @@
+# GitHub Pages builds index.html with Jekyll. Every image at the repo root
+# becomes part of the emoji list; nothing else here should be published.
+exclude:
+  - README.md
+  - LICENSE
+  - tests

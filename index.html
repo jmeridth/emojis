@@ -1,0 +1,124 @@
+---
+layout: null
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jmeridth.fun</title>
+<meta name="description" content="Search and copy jmeridth's emojis.">
+<link rel="preload" href="assets/fonts/press-start-2p-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/vt323-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:'Press Start 2P';src:url(assets/fonts/press-start-2p-latin.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'VT323';src:url(assets/fonts/vt323-latin.woff2) format('woff2');font-display:swap}
+:root{--bg:#0d0b1e;--panel:#1a1838;--bezel:#3d3a6b;--green:#39ff88;--pink:#ff3cac;--pink-text:#ff6ec4;--yellow:#ffe74c;--text:#e9e7ff;--muted:#b9b6e0;--pixel:'Press Start 2P',monospace;--term:'VT323',monospace}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--term)}
+a{color:var(--green)}a:hover{color:var(--yellow)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{max-width:1180px;margin:0 auto;padding:56px 24px 120px;display:flex;flex-direction:column;gap:26px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 28px}
+.kicker{margin:0;font:12px var(--pixel);color:var(--pink-text);letter-spacing:2px}
+h1{margin:14px 0 0;font:clamp(28px,6vw,56px)/1.1 var(--pixel);color:var(--green);text-shadow:0 0 6px rgba(57,255,136,.7),4px 4px 0 #1f6b45}
+.hi{text-align:right}.hi p{margin:0}
+.hi .label{font:12px var(--pixel);color:var(--yellow)}
+.hi .score{margin-top:8px;font:28px var(--pixel);color:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:14px;align-items:stretch}
+#q{flex:1 1 320px;min-width:0;font:32px var(--term);padding:12px 20px;border:4px solid var(--pink);border-radius:0;background:#000;color:var(--green);box-shadow:0 0 18px rgba(255,60,172,.45);outline:none}
+#q:focus-visible{border-color:var(--yellow)}
+#q::placeholder{color:#7d7aa8}
+#random{font:14px var(--pixel);padding:16px 22px;border:4px solid var(--yellow);background:var(--yellow);color:var(--bg);box-shadow:6px 6px 0 #b8901a;cursor:pointer}
+#random:active{transform:translate(4px,4px);box-shadow:2px 2px 0 #b8901a}
+.row{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{font:12px var(--pixel);padding:12px 14px;min-height:44px;border:3px solid var(--green);background:transparent;color:var(--green);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--green);color:var(--bg)}
+.hint{margin:0;font-size:24px;color:var(--muted)}
+.hint kbd{font-family:var(--term);color:var(--yellow);border:1px solid var(--bezel);padding:0 6px}
+.blink{color:var(--yellow);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+#banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding:16px 20px;border:4px solid var(--yellow);background:#2a2410}
+#banner p{margin:0;font:16px/1.6 var(--pixel);color:var(--yellow)}
+#show-new{font:12px var(--pixel);padding:12px 14px;min-height:44px;border:3px solid var(--yellow);background:var(--yellow);color:var(--bg);cursor:pointer}
+#showing{margin:0;font:12px var(--pixel);color:var(--muted);min-height:12px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:22px}
+.cab{position:relative;background:var(--panel);border:3px solid var(--bezel);padding:8px;display:flex;flex-direction:column;gap:8px;transition:border-color .12s,box-shadow .12s,transform .12s}
+.cab[hidden]{display:none}
+.cab:hover,.cab:focus-within{border-color:var(--green);box-shadow:0 0 0 2px var(--green),0 0 22px rgba(57,255,136,.55);transform:translateY(-3px)}
+.cab.is-new{border-color:var(--yellow)}
+.cab.is-new::after{content:'NEW';position:absolute;top:12px;right:12px;font:8px var(--pixel);padding:4px 5px;background:var(--yellow);color:var(--bg)}
+.face{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px}
+.screen{width:100%;height:104px;display:grid;place-items:center;background:#ecebf5;box-shadow:inset 0 0 0 3px #2a2750}
+.screen img{width:72px;height:72px;object-fit:contain}
+.name{font-size:20px;line-height:1;color:#d9d7f5;text-align:center;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tag{position:absolute;top:12px;left:12px;font:8px var(--pixel);padding:4px 5px;background:var(--bg);color:var(--yellow)}
+.actions{display:flex;justify-content:center;gap:8px}
+.mini{width:44px;height:34px;border:2px solid var(--pink);background:transparent;color:var(--pink-text);display:grid;place-items:center;cursor:pointer}
+.mini:hover{background:var(--pink);color:var(--bg)}
+.face:focus-visible,.mini:focus-visible,.chip:focus-visible,#random:focus-visible,#show-new:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+#empty{margin:40px 0;font:24px/1.5 var(--pixel);text-align:center;color:var(--pink-text)}
+#toast{position:fixed;left:50%;bottom:48px;transform:translateX(-50%);max-width:calc(100vw - 32px);background:#000;border:4px solid var(--pink);box-shadow:0 0 0 4px #000,0 0 30px rgba(255,60,172,.6);padding:16px 28px;text-align:center;display:flex;flex-direction:column;gap:10px;z-index:10}
+#toast[hidden]{display:none}
+#toast-title{font:20px var(--pixel);color:var(--yellow)}
+#toast-sub{font-size:22px;color:var(--green);overflow-wrap:anywhere}
+.pop{animation:pop .25s steps(3)}
+@keyframes pop{from{transform:translateX(-50%) scale(.4)}}
+footer{margin-top:24px;font-size:20px;color:var(--muted)}
+@media (prefers-reduced-motion: reduce){.blink,.pop{animation:none}.cab{transition:none}.cab:hover,.cab:focus-within{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <p class="kicker">PLAYER 1 READY</p>
+      <h1>JMERIDTH.FUN</h1>
+    </div>
+    <div class="hi">
+      <p class="label">HI-SCORE</p>
+      <p class="score" id="score">000000</p>
+    </div>
+  </header>
+
+  <div id="banner" role="status" hidden>
+    <p>NEW HIGH SCORE! <span id="banner-count"></span> since your last visit</p>
+    <button type="button" id="show-new">SHOW NEW</button>
+  </div>
+
+  <div class="bar">
+    <label for="q" class="sr">Search emojis</label>
+    <input id="q" type="search" placeholder="&gt; ENTER YOUR QUERY_" autocomplete="off" spellcheck="false">
+    <button type="button" id="random">RANDOM</button>
+  </div>
+
+  <div class="row">
+    <div class="chips" role="group" aria-label="Filter">
+      <button type="button" class="chip" data-kind="all" aria-pressed="true">ALL <span id="count-all"></span></button>
+      <button type="button" class="chip" data-kind="static" aria-pressed="false">STATIC <span id="count-static"></span></button>
+      <button type="button" class="chip" data-kind="animated" aria-pressed="false">ANIMATED <span id="count-animated"></span></button>
+      <button type="button" class="chip" data-kind="new" aria-pressed="false" id="chip-new" hidden>NEW <span id="count-new"></span></button>
+    </div>
+    <p class="hint"><span class="blink" aria-hidden="true">&#9654;</span> PRESS A TILE TO COPY. GIFS COPY A LINK. <kbd>/</kbd> SEARCH, <kbd>ENTER</kbd> COPIES THE TOP HIT.</p>
+  </div>
+
+  <p id="showing" aria-live="polite"></p>
+  <p id="empty" hidden>GAME OVER. NO MATCHES.</p>
+  <div id="grid"></div>
+
+  <footer>Source: <a href="https://github.com/jmeridth/emojis">github.com/jmeridth/emojis</a></footer>
+</div>
+
+<div id="toast" role="status" aria-live="polite" hidden>
+  <div id="toast-title"></div>
+  <div id="toast-sub"></div>
+</div>
+
+<script>
+window.EMOJI_FILES = [{% for f in site.static_files %}{% assign parts = f.path | split: "/" %}{% if parts.size == 2 %}{{ f.name | jsonify }},{% endif %}{% endfor %}];
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>
