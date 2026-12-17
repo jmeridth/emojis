@@ -33,6 +33,10 @@ printf 'RIFF\x1a\0\0\0WEBPVP8L\x0d\0\0\0\x2f\0\0\0\x10\x07\x10\x11\x11\x88\x88\x
 printf '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1"/></svg>\n' > ok.svg
 cp ok.png UPPER.PNG
 cp ok.png 'has space.png'
+cp ok.png 'dupe(1).png'
+cp ok.png '<!--x.png'
+cp ok.png 'under_score-dash.1.png'
+cp ok.png $'line\n::warning::injected.png'
 
 # Bad files.
 printf '%%PDF-1.4\n%%EOF\n' > doc.pdf
@@ -49,7 +53,10 @@ cp ok.png noext
 expect 0 'no files is a pass'
 expect 0 'valid png, gif, jpg, jpeg, webp, svg' ok.png ok.gif ok.jpg ok.jpeg ok.webp ok.svg
 expect 0 'uppercase extension' UPPER.PNG
-expect 0 'file name with a space' 'has space.png'
+expect 0 'letters, digits, dot, dash and underscore' under_score-dash.1.png
+expect 1 'file name with a space is rejected' 'has space.png'
+expect 1 'parentheses are rejected' 'dupe(1).png'
+expect 1 'html comment opener is rejected' '<!--x.png'
 expect 0 'site and repo files are allowed' README.md LICENSE .gitignore CNAME _config.yml index.html assets/app.js tests/x.test.js .github/workflows/x.yaml
 expect 1 'pdf is rejected' doc.pdf
 expect 1 'pdf renamed to png is rejected' sneaky.png
@@ -62,6 +69,15 @@ expect 1 'svg with javascript url is rejected' jsurl.svg
 expect 1 'html named svg is rejected' page.svg
 expect 1 'image in a subfolder is rejected' sub/nested.png
 expect 1 'one bad file fails the batch' ok.png doc.pdf ok.gif
+
+# Annotations must escape newlines so a file name can't inject workflow commands.
+out="$(GITHUB_ACTIONS=true bash "$SCRIPT" $'line\n::warning::injected.png' 2>/dev/null)"
+if [[ "$out" == *'%0A'* ]] && ! grep -q '^::warning' <<<"$out"; then
+  pass=$((pass + 1))
+else
+  fail=$((fail + 1))
+  printf 'FAIL: annotation escaping\n%s\n' "$out"
+fi
 
 printf '%s passed, %s failed\n' "$pass" "$fail"
 [[ "$fail" == 0 ]]
